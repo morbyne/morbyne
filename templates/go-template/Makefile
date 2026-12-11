@@ -28,6 +28,7 @@ verify-setup:
 	@test "$$(git config --local --get core.hooksPath)" = .githooks
 	@test -x .githooks/pre-commit
 
+ci: override export GOWORK := off
 ci:
 	@set -e; files=$$(go tool gofumpt -l .); \
 		if [ -n "$$files" ]; then printf '%s\n' "$$files"; exit 1; fi
