@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+root=$(pwd -P)
+git_vars=$(git rev-parse --local-env-vars)
+while IFS= read -r name; do
+  unset "$name"
+done <<<"$git_vars"
+tree=$(git write-tree)
+inventory=$(git show "$tree:scripts/templates.json")
+matrix=$(jq -ce '
+  select(.include | type == "array" and length > 0)
+  | select(all(.include[];
+      (.template | type == "string" and test("^[a-z0-9-]+$"))
+      and (.stack == "go" or .stack == "web")))
+  | {include}
+' <<<"$inventory")
+actual=$(git ls-tree -d --name-only "$tree:templates" | LC_ALL=C sort)
+expected=$(jq -r '.include[].template' <<<"$matrix" | LC_ALL=C sort)
+if ! diff -u --label 'tracked templates' --label 'verification entries' \
+  <(printf '%s\n' "$actual") <(printf '%s\n' "$expected") >&2; then
+  echo 'template inventory does not match verification entries' >&2
+  exit 1
+fi
+
+case "${1:-}" in
+  matrix)
+    test "$#" -eq 1
+    printf '%s\n' "$matrix"
+    exit
+    ;;
+  verify)
+    test "$#" -eq 2
+    ;;
+  *)
+    echo 'usage: check-template matrix | verify <template>' >&2
+    exit 2
+    ;;
+esac
+
+template=$2
+jq -e --arg template "$template" \
+  'any(.include[]; .template == $template)' <<<"$matrix" >/dev/null
+source_tree=$(git rev-parse "$tree:templates/$template")
+tmp=$(mktemp -d "${RUNNER_TEMP:-/tmp}/morbyne-template.XXXXXX")
+trap 'rm -rf -- "$tmp"' EXIT
+case "$(cd "$tmp" && pwd -P)/" in
+  "$root/"*) echo 'scratch copy would sit inside Morbyne' >&2; exit 1 ;;
+esac
+
+export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+
+copy() {
+  local repo=$1 path=$2 copied_tree
+  mkdir -p -- "$repo/$path"
+  git archive "$source_tree" | tar -x -C "$repo/$path"
+  git -C "$repo" init -q --template=''
+  git -C "$repo" add -f -- "$path"
+  copied_tree=$(git -C "$repo" write-tree)
+  if [[ "$path" != . ]]; then
+    copied_tree=$(git -C "$repo" rev-parse "$copied_tree:$path")
+  fi
+  if [[ "$copied_tree" != "$source_tree" ]]; then
+    echo "$template: copy differs from staged scaffold" >&2
+    return 1
+  fi
+}
+
+unchanged() {
+  git -C "$1" diff --exit-code --
+  test "$(git -C "$1" write-tree)" = "$2"
+}
+
+copy "$tmp/enclosing" "templates/$template"
+copy "$tmp/setup" .
+copy "$tmp/ci" .
+mkdir "$tmp/home"
+
+nested_tree=$(git -C "$tmp/enclosing" write-tree)
+cp -- "$tmp/enclosing/.git/config" "$tmp/nested.config"
+if HOME="$tmp/home" make -C "$tmp/enclosing/templates/$template" setup \
+  >"$tmp/nested.log" 2>&1; then
+  echo "$template: setup accepted a nested template" >&2
+  exit 1
+fi
+if ! grep -Fq 'setup only runs in a scaffolded copy' "$tmp/nested.log"; then
+  cat "$tmp/nested.log" >&2
+  exit 1
+fi
+cmp -- "$tmp/nested.config" "$tmp/enclosing/.git/config"
+unchanged "$tmp/enclosing" "$nested_tree"
+others=$(git -C "$tmp/enclosing" ls-files --others)
+test -z "$others"
+
+printf '%s: CI in a separate copy\n' "$template"
+make -C "$tmp/ci" ci
+unchanged "$tmp/ci" "$source_tree"
+
+printf '%s: setup in a fresh repo\n' "$template"
+HOME="$tmp/home" make -C "$tmp/setup" setup
+HOME="$tmp/home" make -C "$tmp/setup" verify-setup

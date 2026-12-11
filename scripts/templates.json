@@ -1,0 +1,6 @@
+{
+  "include": [
+    { "template": "go-template", "stack": "go" },
+    { "template": "web-template", "stack": "web" }
+  ]
+}
