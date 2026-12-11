@@ -1,4 +1,7 @@
 # 👋 hey! i'm noah
 
-i make web thingys, but i work in go sometimes, so that makes me a fullstack genius.
+[![atrophy.dev](https://img.shields.io/badge/atrophy.dev-1c1c1c?style=flat-square&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMzQgMjAwIj48cGF0aCBkPSJNMTE1IDAgTDExNSAxIEwxMTMgNSBMMTA3IDE5IEwxMDMgMzAgTDEwMCAzOSBMOTcgNTAgTDk2IDU2IEw5NSA2MiBMOTUgNjkgTDk0IDc1IEw5NSA4MSBMOTUgODcgTDk2IDk0IEw5NyA5NyBMMTAwIDEwNiBMMTA0IDEyMCBMMTA4IDEyOSBMMTEzIDEzOSBMMTE4IDE1MCBMMTI2IDE2NCBMMTMzIDE3NiBMMTM0IDE3OCBMOTUgMTI4IEw5MSAxMjQgTDg5IDEyMiBMODcgMTIwIEw4NSAxMjAgTDgzIDEyMCBMODEgMTIxIEw3OSAxMjIgTDcxIDEyNyBMNjIgMTM1IEw1MSAxNDUgTDM1IDE2MCBMMjYgMTcwIEwxNSAxODMgTDAgMjAwIEwwIDE5OSBMMCAxOTggTDQ2IDEyMiBMODYgNTMgTDEwMCAyOSBMMTA3IDE1WiIgZmlsbD0iI2ZmZiIvPjwvc3ZnPg%3D%3D)](https://atrophy.dev)
+[![Email: noah@atrophy.dev](https://img.shields.io/badge/noah%40atrophy.dev-1c1c1c?style=flat-square&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxyZWN0IHg9IjMiIHk9IjUiIHdpZHRoPSIxOCIgaGVpZ2h0PSIxNCIgcng9IjIiLz48cGF0aCBkPSJtMyA3IDkgNiA5LTYiLz48L3N2Zz4%3D)](mailto:noah@atrophy.dev)
+[![Discord: fraudulentlover](https://img.shields.io/badge/fraudulentlover-1c1c1c?style=flat-square&logo=discord&logoColor=white)](https://discord.com/users/1105172844016570378)
 
+i make web thingys, but i work in go sometimes, so that makes me a fullstack genius.
