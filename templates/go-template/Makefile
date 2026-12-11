@@ -1,4 +1,4 @@
-.PHONY: setup check test lint fmt hygiene
+.PHONY: setup check test lint fmt hygiene ci verify verify-setup
 
 setup:
 	@# probe the path the hooks resolve, never PATH or the global config. PATH
@@ -21,7 +21,21 @@ setup:
 		git config core.hooksPath .githooks; \
 	fi
 
-check: setup fmt hygiene
+check: setup fmt
+	$(MAKE) verify
+
+verify-setup:
+	@test "$$(git config --local --get core.hooksPath)" = .githooks
+	@test -x .githooks/pre-commit
+
+ci:
+	@set -e; files=$$(go tool gofumpt -l .); \
+		if [ -n "$$files" ]; then printf '%s\n' "$$files"; exit 1; fi
+	@bin=$$(mktemp -d) && trap 'rm -rf -- "$$bin"' EXIT && \
+		GOBIN="$$bin" go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.12.2 && \
+		PATH="$$bin:$$PATH" $(MAKE) verify
+
+verify: hygiene
 	go vet ./...
 	go fix -diff ./...
 	go mod tidy -diff

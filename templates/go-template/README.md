@@ -8,7 +8,7 @@ gate.
 ## start
 
 ```sh
-cp -r ~/projects/morbyne/templates/go-template myproject && cd myproject
+cp -r ~/swe/tooling/morbyne/templates/go-template myproject && cd myproject
 git init
 make setup
 go mod edit -module github.com/rxtted/myproject
@@ -27,6 +27,9 @@ without a word.
 the fast gate (fmt, vet, fix, tidy, lint, test, hygiene) runs on every commit, locally,
 because thats where the work happens, main runs ahead and pushes are rare. ci re-runs the
 same gate plus the race leg as the backstop.
+
+`make ci` checks a clean tree without formatting it or wiring local hooks.
+it runs the same vet, tidy, lint, hygiene and race checks as `make check`.
 
 ## shape
 
