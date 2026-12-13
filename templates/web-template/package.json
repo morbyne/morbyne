@@ -20,10 +20,10 @@
 		"format": "prettier --write .",
 		"serve:build": "node scripts/serve-build.ts",
 		"test": "pnpm test:node && pnpm test:browsers",
-		"test:node": "vitest run --project server",
-		"test:component": "vitest run --project client",
+		"test:node": "svelte-kit sync && vitest run --project server",
+		"test:component": "svelte-kit sync && vitest run --project client",
 		"test:browsers": "pnpm test:component && pnpm test:e2e",
-		"test:e2e": "playwright test"
+		"test:e2e": "svelte-kit sync && playwright test"
 	},
 	"devDependencies": {
 		"@eslint/js": "10.0.1",

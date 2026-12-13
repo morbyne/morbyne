@@ -35,7 +35,9 @@ in their own tests. running component tests won't rewrite a live dev server's
 generated env files.
 
 `pnpm build && pnpm serve:build` serves the static output on `127.0.0.1:4173`.
-the page suite starts its own copy of that server. Chromium is the default;
+the page suite reserves that port before building, so a second run can't
+replace the first run's files. don't run a separate build while serving that
+directory. Chromium is the default;
 install the other Playwright engines and use `WEB_ENGINE=webkit pnpm test:browsers`
 or `WEB_ENGINE=firefox pnpm test:browsers` to check them.
 

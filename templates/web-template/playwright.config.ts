@@ -10,7 +10,7 @@ export default defineConfig({
 	testMatch: pageTestMatch,
 	use: { baseURL: `http://${previewHost}:${previewPort}` },
 	webServer: {
-		command: 'pnpm build && pnpm serve:build',
+		command: 'pnpm serve:build --build',
 		wait: { stdout: new RegExp(`^${previewReady}$`, 'm') },
 		reuseExistingServer: false
 	},

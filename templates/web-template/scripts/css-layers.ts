@@ -19,7 +19,7 @@ function stylesheet(sheet: Sheet) {
 	}
 }
 
-function importSite(prelude: string, file: string) {
+function importSite(prelude: string, file: string, servedRoot: string) {
 	const [address, layer] = valueParser(prelude).nodes.filter(
 		(node) => node.type !== 'space' && node.type !== 'comment'
 	);
@@ -28,19 +28,23 @@ function importSite(prelude: string, file: string) {
 			? address.nodes[0]
 			: address;
 	const path = arg?.value;
+	let target: string | undefined;
+	if (path !== undefined && !path.startsWith('//') && !/^[\w+.-]+:/.test(path)) {
+		target = path.startsWith('/') ? resolve(servedRoot, `.${path}`) : resolve(dirname(file), path);
+	}
 	const isLayer = layer?.value.toLowerCase() === 'layer';
 	const named =
 		layer?.type === 'function' &&
 		isLayer &&
 		layer.nodes.some((node) => node.type === 'word' && node.value.length > 0);
 	return {
-		target: path === undefined ? undefined : resolve(dirname(file), path),
+		target,
 		named,
 		anonymous: isLayer && !named
 	};
 }
 
-export function checkLayers(sheets: Sheet[]): Problem[] {
+export function checkLayers(sheets: Sheet[], servedRoot = 'static'): Problem[] {
 	const paths = new Set(sheets.map(({ path }) => resolve(path)));
 	const problems: Problem[] = [];
 
@@ -50,7 +54,7 @@ export function checkLayers(sheets: Sheet[]): Problem[] {
 			if (node.type === 'atrule') {
 				const name = node.name.toLowerCase();
 				if (name === 'import') {
-					const { target, named, anonymous } = importSite(node.params, path);
+					const { target, named, anonymous } = importSite(node.params, path, servedRoot);
 					const checked = target !== undefined && paths.has(target);
 					if (anonymous || (!inside && !named && !checked)) {
 						problems.push({ path, offset, message: 'import needs a named layer' });

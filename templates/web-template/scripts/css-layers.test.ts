@@ -21,6 +21,18 @@ describe('named layer participation', () => {
 		]);
 	});
 
+	it.each(['static', 'build'])('checks a root-relative import against %s', (root) => {
+		expect(
+			checkLayers(
+				[
+					{ path: `${root}/site.css`, source: '@import "/base.css";' },
+					{ path: `${root}/base.css`, source: '@layer app { body { margin: 0 } }' }
+				],
+				root
+			)
+		).toEqual([]);
+	});
+
 	it('rejects anonymous layers even when the imported stylesheet passes on its own', () => {
 		expect(
 			checkLayers([

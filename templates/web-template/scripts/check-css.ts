@@ -17,6 +17,6 @@ const sheets = build
 	: readSheets('src', new Set(['.css', '.svelte']));
 if (!build && existsSync('static')) sheets.push(...readSheets('static', new Set(['.css'])));
 if (build && sheets.length === 0) throw new Error('production build contains no stylesheets');
-const problems = checkLayers(sheets);
+const problems = checkLayers(sheets, build ? 'build' : 'static');
 for (const { path, offset, message } of problems) console.error(`${path}:${offset}: ${message}`);
 if (problems.length > 0) process.exitCode = 1;

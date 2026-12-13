@@ -1,12 +1,13 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import type { HTMLAttributes } from 'svelte/elements';
+	import type { HTMLAttributes, HTMLButtonAttributes } from 'svelte/elements';
 
-	interface Props extends HTMLAttributes<HTMLDivElement> {
+	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'onclick'> {
 		command: string;
+		onclick?: HTMLButtonAttributes['onclick'];
 	}
 
-	let { command, ...restProps }: Props = $props();
+	let { command, onclick, ...restProps }: Props = $props();
 	let ready = $state(false);
 	let message = $state('');
 
@@ -27,7 +28,15 @@
 
 <div {...restProps}>
 	<code>{command}</code>
-	<button class="copy-command" type="button" disabled={!ready} onclick={() => void copy()}>
+	<button
+		class="copy-command"
+		type="button"
+		disabled={!ready}
+		onclick={(event) => {
+			onclick?.(event);
+			if (!event.defaultPrevented) void copy();
+		}}
+	>
 		Copy dev command
 	</button>
 	<p role="status">{message}</p>
