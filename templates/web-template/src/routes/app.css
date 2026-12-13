@@ -1,0 +1,18 @@
+@layer vendor, reset, atrophy, app, overrides;
+
+@layer reset {
+	body {
+		margin: 0;
+		color: #242424;
+		background: #fff;
+		font-family: system-ui, sans-serif;
+	}
+}
+
+@layer app {
+	main {
+		max-width: 40rem;
+		margin-inline: auto;
+		padding: 2rem;
+	}
+}

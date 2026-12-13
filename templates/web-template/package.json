@@ -12,14 +12,17 @@
 	},
 	"scripts": {
 		"dev": "vite dev",
-		"build": "vite build",
+		"build": "vite build && node scripts/check-css.ts build",
 		"preview": "vite preview",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
-		"lint": "svelte-kit sync && prettier --check . && eslint . --max-warnings 0",
+		"lint": "svelte-kit sync && prettier --check . && eslint . --max-warnings 0 && node scripts/check-css.ts",
 		"format": "prettier --write .",
-		"test:unit": "vitest",
-		"test": "pnpm run test:unit --run && pnpm run test:e2e",
+		"serve:build": "HOST=127.0.0.1 PORT=4173 sirv build",
+		"test": "pnpm test:node && pnpm test:browsers",
+		"test:node": "vitest run --project server",
+		"test:component": "vitest run --project client",
+		"test:browsers": "pnpm test:component && pnpm test:e2e",
 		"test:e2e": "playwright test"
 	},
 	"devDependencies": {
