@@ -31,6 +31,7 @@ browser-deps:
 		pnpm exec playwright install "$${WEB_ENGINE:-chromium}"; \
 	fi
 
+ci: override export WEB_ENGINE := chromium
 ci: browser-deps
 	pnpm lint
 	pnpm check

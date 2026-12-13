@@ -3,6 +3,7 @@ name: browser compatibility
 on:
   pull_request:
     paths:
+      - 'Makefile'
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'

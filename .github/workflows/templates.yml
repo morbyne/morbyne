@@ -12,51 +12,69 @@ jobs:
   inventory:
     runs-on: ubuntu-latest
     outputs:
-      matrix: ${{ steps.inventory.outputs.matrix }}
+      entries: ${{ steps.inventory.outputs.entries }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - id: inventory
         run: |
-          matrix=$(./scripts/check-template matrix)
-          printf 'matrix=%s\n' "$matrix" >>"$GITHUB_OUTPUT"
+          entries=$(./scripts/check-template matrix)
+          printf 'entries=%s\n' "$entries" >>"$GITHUB_OUTPUT"
 
-  check:
-    name: check ${{ matrix.template }}
+  go-template:
     needs: inventory
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJSON(needs.inventory.outputs.matrix) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - if: matrix.stack == 'go'
-        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
-          go-version-file: templates/${{ matrix.template }}/go.mod
+          go-version-file: templates/${{ github.job }}/go.mod
           cache: false
-      - if: matrix.stack == 'web'
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-      - if: matrix.stack == 'web'
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        with:
-          package_json_file: templates/${{ matrix.template }}/package.json
       - run: ./scripts/check-template verify "$TEMPLATE"
         env:
-          TEMPLATE: ${{ matrix.template }}
+          TEMPLATE: ${{ github.job }}
+
+  web-template:
+    needs: inventory
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: templates/${{ github.job }}/package.json
+      - run: ./scripts/check-template verify "$TEMPLATE"
+        env:
+          TEMPLATE: ${{ github.job }}
           PLAYWRIGHT_WITH_DEPS: '1'
 
   templates:
-    needs: [inventory, check]
+    needs: [inventory, go-template, web-template]
     if: always()
+    permissions: {}
     runs-on: ubuntu-latest
     steps:
-      - run: test "$INVENTORY" = success && test "$CHECKS" = success
+      - run: |
+          jq -en --argjson needs "$NEEDS" '
+            if $needs.inventory.result != "success" then
+              error("template inventory check did not pass")
+            else . end
+            | ($needs.inventory.outputs.entries | fromjson | [.include[].template] | sort) as $expected
+            | ($needs | del(.inventory)) as $jobs
+            | if ($jobs | keys) != $expected then
+                error("template jobs do not match the registered scaffolds")
+              else . end
+            | [$jobs | to_entries[] | select(.value.result != "success") | "\(.key): \(.value.result)"] as $failed
+            | if ($failed | length) > 0 then
+                error("scaffold checks did not pass: \($failed | join(", "))")
+              else true end
+          '
         env:
-          INVENTORY: ${{ needs.inventory.result }}
-          CHECKS: ${{ needs.check.result }}
+          NEEDS: ${{ toJSON(needs) }}
