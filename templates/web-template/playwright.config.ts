@@ -1,17 +1,17 @@
 import { defineConfig } from '@playwright/test';
 import { browserEngine } from './scripts/browser-engine.ts';
+import { previewHost, previewPort, previewReady } from './scripts/preview.ts';
 import { pageTestDir, pageTestMatch } from './scripts/test-files.ts';
 
 const engine = browserEngine();
-const url = 'http://127.0.0.1:4173';
 
 export default defineConfig({
 	testDir: pageTestDir,
 	testMatch: pageTestMatch,
-	use: { baseURL: url },
+	use: { baseURL: `http://${previewHost}:${previewPort}` },
 	webServer: {
 		command: 'pnpm build && pnpm serve:build',
-		url,
+		wait: { stdout: new RegExp(`^${previewReady}$`, 'm') },
 		reuseExistingServer: false
 	},
 	projects: [{ name: engine, use: { browserName: engine } }]

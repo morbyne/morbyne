@@ -1,17 +1,22 @@
 import { dirname, extname, resolve } from 'node:path';
+import postcss, { type ChildNode } from 'postcss';
 import valueParser from 'postcss-value-parser';
-import { parse, parseCss } from 'svelte/compiler';
-
-type Rule = ReturnType<typeof parseCss>['children'][number];
-type Node = Extract<Rule, { type: 'Rule' }>['block']['children'][number];
+import { parse } from 'svelte/compiler';
 
 export type Sheet = { path: string; source: string };
 type Problem = { path: string; offset: number; message: string };
 
-function children(sheet: Sheet) {
-	return extname(sheet.path) === '.svelte'
-		? (parse(sheet.source, { modern: true }).css?.children ?? [])
-		: parseCss(sheet.source).children;
+function stylesheet(sheet: Sheet) {
+	if (extname(sheet.path) !== '.svelte') {
+		return { source: sheet.source, offset: 0 };
+	}
+	try {
+		const { css } = parse(sheet.source, { modern: true });
+		return { source: css?.content.styles ?? '', offset: css?.content.start ?? 0 };
+	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error);
+		throw new Error(`${sheet.path}: ${message}`, { cause: error });
+	}
 }
 
 function importSite(prelude: string, file: string) {
@@ -23,15 +28,15 @@ function importSite(prelude: string, file: string) {
 			? address.nodes[0]
 			: address;
 	const path = arg?.value;
+	const isLayer = layer?.value.toLowerCase() === 'layer';
+	const named =
+		layer?.type === 'function' &&
+		isLayer &&
+		layer.nodes.some((node) => node.type === 'word' && node.value.length > 0);
 	return {
-		target:
-			path !== undefined && (path.startsWith('./') || path.startsWith('../'))
-				? resolve(dirname(file), path)
-				: undefined,
-		named:
-			layer?.type === 'function' &&
-			layer.value.toLowerCase() === 'layer' &&
-			layer.nodes.some((node) => node.type === 'word' && node.value.length > 0)
+		target: path === undefined ? undefined : resolve(dirname(file), path),
+		named,
+		anonymous: isLayer && !named
 	};
 }
 
@@ -39,33 +44,37 @@ export function checkLayers(sheets: Sheet[]): Problem[] {
 	const paths = new Set(sheets.map(({ path }) => resolve(path)));
 	const problems: Problem[] = [];
 
-	function walk(path: string, nodes: Node[], inside: boolean) {
+	function walk(path: string, nodes: ChildNode[], inside: boolean, base: number) {
 		for (const node of nodes) {
-			if (node.type === 'Atrule') {
+			const offset = base + (node.source?.start?.offset ?? 0);
+			if (node.type === 'atrule') {
 				const name = node.name.toLowerCase();
 				if (name === 'import') {
-					const { target, named } = importSite(node.prelude, path);
+					const { target, named, anonymous } = importSite(node.params, path);
 					const checked = target !== undefined && paths.has(target);
-					if (!inside && !named && !checked) {
-						problems.push({ path, offset: node.start, message: 'import needs a named layer' });
+					if (anonymous || (!inside && !named && !checked)) {
+						problems.push({ path, offset, message: 'import needs a named layer' });
 					}
 					continue;
 				}
-				if (node.block) {
-					walk(
-						path,
-						node.block.children,
-						inside || (name === 'layer' && node.prelude.trim() !== '')
-					);
+				if (node.nodes) {
+					const layer = name === 'layer';
+					if (layer && node.params.trim() === '') {
+						problems.push({ path, offset, message: 'layer block needs a name' });
+						continue;
+					}
+					walk(path, node.nodes, inside || layer, base);
 				}
-			} else if (!inside) {
-				problems.push({ path, offset: node.start, message: 'style outside a named layer' });
+			} else if (node.type !== 'comment' && !inside) {
+				problems.push({ path, offset, message: 'style outside a named layer' });
 			}
 		}
 	}
 
 	for (const sheet of sheets) {
-		walk(sheet.path, children(sheet), false);
+		const { source, offset } = stylesheet(sheet);
+		const root = postcss.parse(source, { from: sheet.path });
+		walk(sheet.path, root.nodes, false, offset);
 	}
 	return problems;
 }

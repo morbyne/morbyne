@@ -10,6 +10,8 @@ they matter, this file says what changed and why.
   warnings, and the CSS checker catches bare rules before they reach production.
 - Node and browser component suites have real cases. page tests serve the static
   output, and each expected suite fails if nothing is discovered.
+- export the tracked template when starting a project. component tests stay out
+  of the dev server's generated files, and a busy preview port fails the page run.
 
 ## 2
 

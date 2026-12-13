@@ -6,12 +6,16 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
-it('copies the displayed command and reports success', async () => {
-	const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
+it('waits for the clipboard before reporting success', async () => {
+	const pending = Promise.withResolvers<undefined>();
+	const write = vi.spyOn(navigator.clipboard, 'writeText').mockReturnValue(pending.promise);
 	const screen = await render(CopyCommand, { command: 'pnpm dev' });
 	await screen.getByRole('button', { name: 'Copy dev command' }).click();
-	await expect.element(screen.getByRole('status')).toHaveTextContent('Copied dev command.');
+	const status = screen.getByRole('status');
 	expect(write).toHaveBeenCalledWith('pnpm dev');
+	await expect.element(status).toHaveTextContent('');
+	pending.resolve(undefined);
+	await expect.element(status).toHaveTextContent('Copied dev command.');
 });
 
 it('leaves the command available when copying fails', async () => {

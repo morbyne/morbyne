@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import type { HTMLAttributes } from 'svelte/elements';
 
-	interface Props {
+	interface Props extends HTMLAttributes<HTMLDivElement> {
 		command: string;
 	}
 
-	let { command }: Props = $props();
+	let { command, ...restProps }: Props = $props();
 	let ready = $state(false);
 	let message = $state('');
 
@@ -24,11 +25,13 @@
 	}
 </script>
 
-<code>{command}</code>
-<button class="copy-command" type="button" disabled={!ready} onclick={() => void copy()}>
-	Copy dev command
-</button>
-<p role="status">{message}</p>
+<div {...restProps}>
+	<code>{command}</code>
+	<button class="copy-command" type="button" disabled={!ready} onclick={() => void copy()}>
+		Copy dev command
+	</button>
+	<p role="status">{message}</p>
+</div>
 
 <style>
 	@layer app {

@@ -8,7 +8,7 @@ describe('named layer participation', () => {
 				{
 					path: 'site.css',
 					source:
-						'@import "vendor.css" layer(vendor); @import "./base.css"; @layer app { @media print { p { color: black } } }'
+						'@import "vendor.css" layer(vendor); @import "base.css"; @layer app { @media print { p { color: black } } }'
 				},
 				{ path: 'base.css', source: '@layer reset { body { margin: 0 } }' }
 			])
@@ -19,6 +19,27 @@ describe('named layer participation', () => {
 		expect(checkLayers([{ path: 'site.css', source: '@import "vendor.css";' }])).toEqual([
 			{ path: 'site.css', offset: 0, message: 'import needs a named layer' }
 		]);
+	});
+
+	it('rejects anonymous layers even when the imported stylesheet passes on its own', () => {
+		expect(
+			checkLayers([
+				{ path: 'site.css', source: '@import "./base.css" layer;' },
+				{ path: 'base.css', source: '@layer app { p { color: black } }' }
+			])
+		).toEqual([{ path: 'site.css', offset: 0, message: 'import needs a named layer' }]);
+
+		expect(
+			checkLayers([{ path: 'site.css', source: '@layer { @layer app { p { color: black } } }' }])
+		).toEqual([{ path: 'site.css', offset: 0, message: 'layer block needs a name' }]);
+	});
+
+	it('checks standalone keyframes with fractional offsets', () => {
+		expect(
+			checkLayers([
+				{ path: 'static/fade.css', source: '@layer app { @keyframes fade { .5% { opacity: 0 } } }' }
+			])
+		).toEqual([]);
 	});
 
 	it('does not excuse a bare file that is also linked directly', () => {

@@ -6,7 +6,8 @@ pnpm, static-first. copy it out, rename it and keep what the project needs.
 ## start
 
 ```sh
-cp -R ~/swe/tooling/morbyne/templates/web-template myproject
+mkdir myproject
+git -C ~/swe/tooling/morbyne archive HEAD:templates/web-template | tar -x -C myproject
 cd myproject
 git init
 make setup
@@ -27,6 +28,11 @@ make format
 `pnpm check` fails on Svelte warnings as well as errors. `pnpm test` runs the
 three required suites; replace the starter tests as you replace its behaviour.
 an empty suite isn't a pass.
+
+Browser Mode mounts components without Kit. keep actual `$app` runtime
+behaviour in the page suite; pass values to components or mock that boundary
+in their own tests. running component tests won't rewrite a live dev server's
+generated env files.
 
 `pnpm build && pnpm serve:build` serves the static output on `127.0.0.1:4173`.
 the page suite starts its own copy of that server. Chromium is the default;
