@@ -1,33 +1,46 @@
 # web-template
 
-the starting point for atrophy zero web projects. sveltekit + svelte 5, typescript,
-pnpm, static-first. clone it, rename it, delete what the project doesnt need.
+the starting point for atrophy zero web projects. SvelteKit 3, Svelte 5, TypeScript,
+pnpm, static-first. copy it out, rename it and keep what the project needs.
 
 ## start
 
 ```sh
-make setup   # pnpm install + playwright chromium
+cp -R ~/swe/tooling/morbyne/templates/web-template myproject
+cd myproject
+git init
+make setup
 make dev
 ```
-
-pnpm only, the preinstall guard will stop a stray npm install before it eats the lockfile.
 
 ## commands
 
 ```sh
 make dev      # vite dev server
 make build    # static build to build/
-make test     # vitest, then playwright
+make test     # Node, browser component checks, then production e2e
 make lint     # prettier check, eslint, svelte-check
 make format
 ```
+
+`pnpm lint` syncs the generated Kit types before checking source, tests and CSS.
+`pnpm check` fails on Svelte warnings as well as errors. `pnpm test` runs the
+three required suites; replace the starter tests as you replace its behaviour.
+an empty suite isn't a pass.
+
+`pnpm build && pnpm serve:build` serves the static output on `127.0.0.1:4173`.
+the page suite starts its own copy of that server. Chromium is the default;
+install the other Playwright engines and use `WEB_ENGINE=webkit pnpm test:browsers`
+or `WEB_ENGINE=firefox pnpm test:browsers` to check them.
 
 ## shape
 
 - `src/lib` grouped by domain as it grows, no barrel files
 - components are `PascalCase.svelte`, rune modules are `lowercase.svelte.ts`
 - prerender is on globally (`+layout.ts`), flip per route when a project earns a server
-- e2e specs live in `e2e/` as `*.e2e.ts`, unit tests sit next to what they test
+- e2e specs live in `e2e/` as `*.e2e.ts`; component tests are `*.svelte.test.ts`
+- first-party CSS and Svelte styles each need a named layer. imports don't make
+  a bare stylesheet safe if it can also be loaded directly
 
 ## deploy
 

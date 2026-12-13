@@ -3,6 +3,14 @@
 the template is versioned by these entries. existing projects pull changes by hand when
 they matter, this file says what changed and why.
 
+## 3
+
+- move the scaffold to Kit 3 and keep the framework options in `vite.config.ts`.
+- typed lint reaches Svelte, tests and config. builds and checks reject compiler
+  warnings, and the CSS checker catches bare rules before they reach production.
+- Node and browser component suites have real cases. page tests serve the static
+  output, and each expected suite fails if nothing is discovered.
+
 ## 2
 
 - lint now gates the well-evidenced generated-code tells: no non-null assertions, no

@@ -4,18 +4,20 @@ three shapes, pick per project. static is the default, the other two are earned.
 
 ## static behind caddy (default)
 
-`make build` writes `build/`. rsync it to the box and point a vhost at it:
+the static adapter is configured in `vite.config.ts`. `make build` writes
+`build/`; `pnpm serve:build` serves that directory for a local check. rsync it
+to the box and point a vhost at it:
 
 ```
 example.com {
 	root * /srv/example.com
 	encode gzip
 	file_server
-	try_files {path} /index.html
+	try_files {path} {path}.html {path}/index.html
 }
 ```
 
-drop the `try_files` line if the site is fully prerendered with no client routing.
+no application fallback for the prerendered scaffold. a missing page should 404.
 
 ## node server (adapter-node, earned)
 
