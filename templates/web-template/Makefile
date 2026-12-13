@@ -20,4 +20,23 @@ setup:
 	@# dont drop this as redundant, an absent flag never enrolls the wiring check
 	@if [ -x "$$HOME/.local/bin/vox-engine" ]; then [ -n "$$(git config --local --get vox.enabled)" ] || git config vox.enabled true; fi
 
-.PHONY: dev build test lint format setup
+verify-setup:
+	@test -d node_modules
+
+browser-deps:
+	pnpm install --frozen-lockfile
+	@if [ "$${PLAYWRIGHT_WITH_DEPS:-0}" = 1 ]; then \
+		pnpm exec playwright install --with-deps "$${WEB_ENGINE:-chromium}"; \
+	else \
+		pnpm exec playwright install "$${WEB_ENGINE:-chromium}"; \
+	fi
+
+ci: browser-deps
+	pnpm lint
+	pnpm check
+	CI=true pnpm test
+
+ci-browsers: browser-deps
+	CI=true pnpm test:browsers
+
+.PHONY: dev build test lint format setup verify-setup browser-deps ci ci-browsers

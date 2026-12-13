@@ -1,0 +1,62 @@
+name: template verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.inventory.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: inventory
+        run: |
+          matrix=$(./scripts/check-template matrix)
+          printf 'matrix=%s\n' "$matrix" >>"$GITHUB_OUTPUT"
+
+  check:
+    name: check ${{ matrix.template }}
+    needs: inventory
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.inventory.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: matrix.stack == 'go'
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: templates/${{ matrix.template }}/go.mod
+          cache: false
+      - if: matrix.stack == 'web'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - if: matrix.stack == 'web'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: templates/${{ matrix.template }}/package.json
+      - run: ./scripts/check-template verify "$TEMPLATE"
+        env:
+          TEMPLATE: ${{ matrix.template }}
+          PLAYWRIGHT_WITH_DEPS: '1'
+
+  templates:
+    needs: [inventory, check]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "$INVENTORY" = success && test "$CHECKS" = success
+        env:
+          INVENTORY: ${{ needs.inventory.result }}
+          CHECKS: ${{ needs.check.result }}

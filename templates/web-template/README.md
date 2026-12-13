@@ -29,6 +29,10 @@ make format
 three required suites; replace the starter tests as you replace its behaviour.
 an empty suite isn't a pass.
 
+`make ci` verifies the frozen lockfile, checks source and config, then runs
+the Node and Chromium tests. the page suite builds and serves production
+output.
+
 Browser Mode mounts components without Kit. keep actual `$app` runtime
 behaviour in the page suite; pass values to components or mock that boundary
 in their own tests. running component tests won't rewrite a live dev server's

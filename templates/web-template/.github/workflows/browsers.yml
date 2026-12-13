@@ -1,0 +1,43 @@
+name: browser compatibility
+
+on:
+  pull_request:
+    paths:
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - 'vite.config.ts'
+      - 'vitest.config.ts'
+      - 'playwright.config.ts'
+      - 'scripts/browser-engine.ts'
+      - 'scripts/test-files.ts'
+      - 'scripts/svelte-compiler.ts'
+      - 'scripts/preview.ts'
+      - 'scripts/serve-build.ts'
+      - '.github/workflows/ci.yml'
+      - '.github/workflows/browsers.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    name: browser ${{ matrix.engine }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: make ci-browsers
+        env:
+          WEB_ENGINE: ${{ matrix.engine }}
+          PLAYWRIGHT_WITH_DEPS: '1'
